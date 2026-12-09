@@ -1,7 +1,5 @@
 # Dependencies
 node_modules/
-.venv-emotes/
-__pycache__/
 
 # Build output
 dist/

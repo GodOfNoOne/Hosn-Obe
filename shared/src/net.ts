@@ -119,7 +119,7 @@ export interface ServerToClientEvents {
   "room:state": (room: RoomState) => void
   "room:closed": (payload: { reason: string }) => void
   "room:error": (payload: { message: string }) => void
-  /** Personalized per seat: never contains cards that seat may not see. */
   "game:emote": (event: EmoteEvent) => void
+  /** Personalized per seat: never contains cards that seat may not see. */
   "game:state": (view: GameView) => void
 }
