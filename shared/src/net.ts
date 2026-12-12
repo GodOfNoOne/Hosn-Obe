@@ -6,6 +6,15 @@
 
 import type { GameAction, GameView } from "./game.js"
 
+export const EMOTE_IDS = ["laughing", "angry", "crying", "gg"] as const
+export type EmoteId = typeof EMOTE_IDS[number]
+export const EMOTE_DURATION_MS = 2500
+export const EMOTE_COOLDOWN_MS = 3000
+export interface EmoteEvent { playerId: string; emote: EmoteId }
+export function isEmoteId(value: unknown): value is EmoteId {
+  return EMOTE_IDS.some(id => id === value)
+}
+
 export const CHAT_LIMITS = { maxLength: 300, history: 50, cooldownMs: 1000 } as const
 
 export interface ChatMessage {
@@ -121,6 +130,7 @@ export interface ClientToServerEvents {
   "room:kick": (payload: { seatIdx: number }) => void
   "room:start": () => void
   "room:returnToLobby": () => void
+  "game:emote": (emote: EmoteId) => void
   "game:action": (action: GameAction) => void
 }
 
@@ -130,6 +140,7 @@ export interface ServerToClientEvents {
   "room:state": (room: RoomState) => void
   "room:closed": (payload: { reason: string }) => void
   "room:error": (payload: { message: string }) => void
+  "game:emote": (event: EmoteEvent) => void
   /** Personalized per seat: never contains cards that seat may not see. */
   "game:state": (view: GameView) => void
 }

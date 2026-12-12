@@ -98,6 +98,7 @@ export function Tutorial({ onClose, onPractice }: { onClose: () => void; onPract
   const commands = useMemo<RoomCommands>(() => ({
     setReady() {}, setMaxPlayers() {}, addBot() {}, removeBot() {},
     setBotLevel() {}, kick() {}, start() {}, returnToLobby() {},
+    sendEmote() {}, subscribeEmotes: () => () => {},
     act: (action) => dispatch({ type: "act", action }),
   }), [])
   const view = viewFor(state.game, 0)
