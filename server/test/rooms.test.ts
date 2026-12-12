@@ -507,4 +507,33 @@ describe("card emotes", () => {
     rooms.sendEmote("s-host", "gg")
     expect(() => rooms.sendEmote("s-bob", "gg")).not.toThrow()
   })
+  it("lets dedicated bots react to big moments only while a human is watching", () => {
+    vi.useFakeTimers()
+    vi.spyOn(Math, "random").mockReturnValue(0)
+    const onBotEmote = vi.fn()
+    const rooms = new RoomManager(undefined, onBotEmote)
+    const { code } = ok(rooms.createRoom("s-host", "Alice", 4))
+    rooms.addBot("s-host", 1, "normal")
+    rooms.start("s-host")
+    const game = rooms.getGame(code)!
+    const bot = game.players[1]!
+    const win = () => {
+      game.phase = "gameEnd"
+      game.winnerIdx = 1
+      game.seq++
+      rooms.schedule(code, () => {})
+    }
+
+    win()
+    vi.advanceTimersByTime(2000)
+    expect(onBotEmote).toHaveBeenCalledWith(code, { playerId: bot.id, emote: "gg" })
+
+    onBotEmote.mockClear()
+    vi.advanceTimersByTime(10_000)
+    rooms.disconnect("s-host")
+    win()
+    vi.advanceTimersByTime(2000)
+    expect(onBotEmote).not.toHaveBeenCalled()
+    vi.restoreAllMocks()
+  })
 })
