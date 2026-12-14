@@ -11,3 +11,4 @@ export * from "./scoring.js";
 export * from "./net.js";
 export * from "./game.js";
 export * from "./bot.js";
+export * from "./bot-emotes.js";

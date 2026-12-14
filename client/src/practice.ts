@@ -4,6 +4,7 @@ import {
   type EmoteId,
   type EmoteEvent,
   applyAction,
+  BotEmoter,
   chooseBotAction,
   createGame,
   GameError,
@@ -43,8 +44,14 @@ export class PracticeTable implements RoomCommands {
   sendEmote(emote: EmoteId): void {
     if (!this.game || !isEmoteId(emote) || Date.now() - this.lastEmoteAt < EMOTE_COOLDOWN_MS) return
     this.lastEmoteAt = Date.now()
-    for (const listener of this.emoteListeners) listener({ playerId: PRACTICE_YOU_ID, emote })
+    this.emit({ playerId: PRACTICE_YOU_ID, emote })
   }
+  private emit(event: EmoteEvent): void {
+    for (const listener of this.emoteListeners) listener(event)
+  }
+  private readonly botEmoter = new BotEmoter((event, game) => {
+    if (this.game === game) this.emit(event)
+  })
   private readonly room: RoomState
   private game: GameState | null = null
   private timer: ReturnType<typeof setTimeout> | null = null
@@ -91,6 +98,7 @@ export class PracticeTable implements RoomCommands {
 
   dispose(): void {
     this.emoteListeners.clear()
+    this.botEmoter.dispose()
     this.clearTimer()
     this.clearFireTimers()
   }
@@ -179,6 +187,7 @@ export class PracticeTable implements RoomCommands {
 
   private changed(): void {
     this.schedule()
+    this.botEmoter.observe(this.game)
     this.onChange(this.snapshot())
   }
 

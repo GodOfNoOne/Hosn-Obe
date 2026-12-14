@@ -13,6 +13,7 @@ import {
   isEmoteId,
   type EmoteEvent,
   applyAction,
+  BotEmoter,
   BOT_LEVELS,
   CHAT_LIMITS,
   chooseBotAction,
@@ -62,6 +63,7 @@ interface Member {
 interface ServerRoom extends RoomState {
   chat: ChatMessage[]
   botChatter: BotChatter
+  botEmoter: BotEmoter
   gameRun: number
   members: Map<string, Member>
   game: GameState | null
@@ -198,7 +200,10 @@ export class RoomManager {
   private readonly sockets = new Map<string, Session>()
   private readonly tokens = new Map<string, Session>()
 
-  constructor(private readonly onBotChat: (event: ChatEvent) => void = () => {}) {}
+  constructor(
+    private readonly onBotChat: (event: ChatEvent) => void = () => {},
+    private readonly onBotEmote: (code: string, event: EmoteEvent) => void = () => {},
+  ) {}
 
   createRoom(
     socketId: string,
@@ -219,6 +224,7 @@ export class RoomManager {
       phase: "lobby",
       chat: [],
       botChatter: new BotChatter((botId, text) => this.postBotChat(code, botId, text)),
+      botEmoter: new BotEmoter((event, game) => this.postBotEmote(code, game, event)),
       gameRun: 0,
       members: new Map(),
       game: null,
@@ -531,6 +537,7 @@ export class RoomManager {
     const room = this.rooms.get(code)
     if (!room) return
     this.updateBotChatter(room)
+    room.botEmoter.observe(room.game)
     const game = room.game
     if (!game) {
       this.clearFireTimers(room)
@@ -719,6 +726,14 @@ export class RoomManager {
     this.onBotChat({ code, message: { ...message } })
   }
 
+  /** Delivered after a delay, so re-check the game is still running and someone is there to see it. */
+  private postBotEmote(code: string, game: GameState, event: EmoteEvent): void {
+    const room = this.rooms.get(code)
+    if (!room || room.game !== game || !humans(room).some(p => p.connected)) return
+    if (!game.players.some(p => p.id === event.playerId && p.isBot)) return
+    this.onBotEmote(code, event)
+  }
+
   private updateBotChatter(room: ServerRoom): void {
     const bots = seatedPlayers(room).filter(p => p.isBot && p.id.startsWith("bot:"))
     const game = room.game
@@ -839,6 +854,7 @@ export class RoomManager {
 
   private deleteRoom(room: ServerRoom): void {
     room.botChatter.dispose()
+    room.botEmoter.dispose()
     this.clearTimer(room)
     this.clearFireTimers(room)
     for (const member of room.members.values()) {
